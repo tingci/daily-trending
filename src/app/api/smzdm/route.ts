@@ -17,16 +17,29 @@ export async function GET(request: Request) {
     const responseBody = await fetchText(url, { refresh: isManualRefresh(request) })
 
     const $ = cheerio.load(responseBody)
-    // 热榜卡片：链接指向 /p/<文章id>/，标题在 .feed-hot-title 内；同文章多入口按 id 去重
+    // 热榜卡片：链接指向 /p/<文章id>/；同文章多入口按 id 去重
     const seen = new Set<string>()
     const result: HotListItem[] = []
 
     $('a[href*="smzdm.com/p/"]').each((_i, item) => {
       const dom = $(item)
-      const id = (dom.attr('href') || '').match(/smzdm\.com\/p\/(\d+)/)?.[1]
-      const title = dom.find('.feed-hot-title').text().replace(/\s+/g, ' ').trim()
+      const href = dom.attr('href') || ''
 
-      if (!id || !title || seen.has(id)) {
+      // 评论数等统计链接指向 /p/<id>/#comments，与标题链接同 id，按片段排除以免抢占标题
+      if (href.includes('#')) {
+        return
+      }
+
+      const id = href.match(/smzdm\.com\/p\/(\d+)/)?.[1]
+
+      if (!id || seen.has(id)) {
+        return
+      }
+
+      // 标题：旧版位于 .feed-hot-title 子元素内，改版后文本直接落在 <a> 自身（内含标签图片，取其文本即可）
+      const title = (dom.find('.feed-hot-title').text() || dom.text()).replace(/\s+/g, ' ').trim()
+
+      if (!title) {
         return
       }
 
