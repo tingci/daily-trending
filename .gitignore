@@ -20,6 +20,9 @@
 # production
 /build
 
+# 本地分析产物（源码分析报告等，非项目构建产物）
+/output/
+
 # misc
 .DS_Store
 *.pem
